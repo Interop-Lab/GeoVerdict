@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT Geolocation Benchmark Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-primary: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --paused: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.3) 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-area h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-area p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: var(--panel-bg);
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            border: 1px solid var(--border-color);
+        }
+
+        .control-item label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .control-item input[type="range"] {
+            width: 100px;
+            accent-color: var(--accent-primary);
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #475569;
+            transition: .3s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            flex-grow: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--panel-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-item {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 12px;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.3rem;
+        }
+
+        .stat-detail {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.3rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 0.5rem;
+        }
+
+        /* Image List Actions */
+        .list-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            background: var(--accent-primary);
+            color: var(--text-main);
+            border: none;
+            padding: 0.6rem 1.2rem;
+            font-family: inherit;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            box-shadow: none;
+        }
+
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        }
+
+        /* Image Table */
+        .image-table-container {
+            overflow-x: auto;
+            max-height: 550px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.85rem;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            background: var(--bg-dark);
+            z-index: 10;
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        .img-cell {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .img-thumb {
+            width: 60px;
+            height: 45px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease;
+            cursor: pointer;
+        }
+
+        .img-thumb:hover {
+            transform: scale(2.2);
+            z-index: 50;
+        }
+
+        .runs-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .run-badge {
+            display: inline-flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 0.4rem;
+        }
+
+        .status-succeeded { background-color: var(--success); }
+        .status-failed { background-color: var(--danger); }
+        .status-running { background-color: var(--accent-primary); animation: pulse 1.5s infinite; }
+        .status-queued { background-color: var(--warning); }
+        .status-paused { background-color: var(--paused); }
+
+        /* Running Progress Queue */
+        .progress-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .progress-item {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-header-title {
+            font-weight: 600;
+            flex: 1;
+            min-width: 0;
+            margin-right: 0.5rem;
+            word-break: break-all;
+            overflow-wrap: anywhere;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), #a855f7);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .progress-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            border-radius: 4px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+
+        /* Pagination Styles */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .pagination-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .page-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .page-select {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.35rem;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Execution Activity Chart */
+        .chart-bar-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+            position: relative;
+        }
+
+        .chart-bar {
+            width: 100%;
+            max-width: 24px;
+            background: linear-gradient(180deg, var(--accent-primary) 0%, rgba(99, 102, 241, 0.25) 100%);
+            border-radius: 4px 4px 0 0;
+            transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .chart-bar:hover {
+            background: linear-gradient(180deg, #c084fc 0%, var(--accent-primary) 100%);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+        }
+
+        .chart-tooltip {
+            position: absolute;
+            bottom: 100%;
+            background: #1e293b;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(4px);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            z-index: 20;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .chart-bar-wrapper:hover .chart-tooltip {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .chart-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        /* LLM Latency Line Chart */
+        .latency-chart {
+            display: block;
+        }
+
+        .latency-chart .grid-line {
+            stroke: rgba(255, 255, 255, 0.06);
+            stroke-width: 1;
+        }
+
+        .latency-chart text {
+            fill: #94a3b8;
+            font-size: 9px;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .latency-chart polyline {
+            fill: none;
+            stroke: url(#latencyGrad);
+            stroke-width: 2;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+        }
+
+        .latency-chart .latency-pt {
+            fill: #c084fc;
+            stroke: #0f172a;
+            stroke-width: 1.5;
+            cursor: pointer;
+            transition: r 0.15s ease, fill 0.15s ease;
+        }
+
+        .latency-chart .latency-pt:hover {
+            fill: #818cf8;
+            r: 5;
+        }
+
+        .latency-tooltip {
+            position: absolute;
+            background: #1e293b;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(4px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            z-index: 20;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <h1>OSINT Geolocation Benchmark Platform</h1>
+            <p>Batch evaluation runner with real-time statistics & control</p>
+        </div>
+        
+        <div class="header-controls">
+            <div class="control-item" style="gap: 0.5rem;">
+                <label for="concurrency">Concurrency Limit:</label>
+                <input type="number" id="concurrency" min="1" max="50" value="6" onchange="changeConcurrency(this.value)" style="width: 70px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.25rem 0.5rem; border-radius: 6px; outline: none; font-family: inherit; font-size: 0.9rem; text-align: center;">
+            </div>
+
+            <div class="control-item">
+                <label for="prompt-logging">Save Prompt Logs:</label>
+                <label class="switch">
+                    <input type="checkbox" id="prompt-logging" onchange="togglePromptLogging(this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <!-- Left Column: Stats & Benchmark Images -->
+        <div class="main-panel">
+            
+            <!-- Statistics Card -->
+            <div class="card">
+                <div class="card-title">Performance Metrics Dashboard</div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-total-runs">0</div>
+                        <div class="stat-label">Total Completed Runs</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-1km">0%</div>
+                        <div class="stat-label">&le; 1 km Accuracy</div>
+                        <div class="stat-detail">
+                            <span>Avg: <span id="avg-1km">0%</span></span>
+                            <span>Best: <span id="best-1km">0%</span></span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-25km">0%</div>
+                        <div class="stat-label">&le; 25 km Accuracy</div>
+                        <div class="stat-detail">
+                            <span>Avg: <span id="avg-25km">0%</span></span>
+                            <span>Best: <span id="best-25km">0%</span></span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-200km">0%</div>
+                        <div class="stat-label">&le; 200 km Accuracy</div>
+                        <div class="stat-detail">
+                            <span>Avg: <span id="avg-200km">0%</span></span>
+                            <span>Best: <span id="best-200km">0%</span></span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-750km">0%</div>
+                        <div class="stat-label">&le; 750 km Accuracy</div>
+                        <div class="stat-detail">
+                            <span>Avg: <span id="avg-750km">0%</span></span>
+                            <span>Best: <span id="best-750km">0%</span></span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-2500km">0%</div>
+                        <div class="stat-label">&le; 2500 km Accuracy</div>
+                        <div class="stat-detail">
+                            <span>Avg: <span id="avg-2500km">0%</span></span>
+                            <span>Best: <span id="best-2500km">0%</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Execution Activity Chart Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span>Execution Activity (Last 24 Hours)</span>
+                    <span id="chart-total-count" style="font-size: 0.85rem; color: var(--text-muted);">0 runs completed</span>
+                </div>
+                <div class="chart-container" id="hourly-chart-container" style="height: 180px; display: flex; align-items: flex-end; justify-content: space-between; padding-top: 1.5rem; gap: 6px;">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- LLM Latency Line Chart Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span>LLM Response Latency (Avg sec / hour)</span>
+                    <span id="latency-chart-summary" style="font-size: 0.85rem; color: var(--text-muted);">--</span>
+                </div>
+                <div id="llm-latency-chart-container" style="height: 180px; position: relative;">
+                    <!-- Populated dynamically as SVG -->
+                </div>
+            </div>
+
+            <!-- Image List Card -->
+            <div class="card" style="flex-grow: 1;">
+                <div class="list-actions">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <input type="checkbox" id="select-all" style="width: 18px; height: 18px; cursor: pointer;" onchange="selectAll(this.checked)">
+                        <span style="font-weight: 500;">Select All</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <label style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted);">
+                            Local evidence
+                            <select id="local-evidence-mode" class="page-select" title="Local evidence discovery strategy">
+                                <option value="detector_semantic_slicing" selected>Detector semantic slicing (Full)</option>
+                                <option value="holistic">Holistic image (Ablation-1)</option>
+                            </select>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted);">
+                            Evidence state
+                            <select id="evidential-state-mode" class="page-select" title="Persistent evidential-state representation" onchange="syncHierarchyMode()">
+                                <option value="csg" selected>CSG (Full)</option>
+                                <option value="chronological_structured_text_ablation2">Chronological text (Ablation-2)</option>
+                                <option value="chronological_structured_text">Chronological text lite (legacy)</option>
+                            </select>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted);">
+                            Hierarchy
+                            <select id="hierarchical-reasoning-mode" class="page-select" title="Hierarchical hypothesis revision strategy">
+                                <option value="revocable" selected>Revocable (Full)</option>
+                                <option value="no_backtracking">No backtracking (Ablation-3)</option>
+                            </select>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted);">
+                            External tools
+                            <select id="external-tools-mode" class="page-select" title="Reasoning-time external lookup policy" onchange="syncExternalToolsMode()">
+                                <option value="full" selected>Enabled (Full)</option>
+                                <option value="disabled">Disabled (w/o external tools)</option>
+                            </select>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted);">
+                            Dispatch
+                            <select id="dispatch-mode" class="page-select" title="Dispatch-layer experiment" onchange="syncDispatchMode()">
+                                <option value="full" selected>Full policy</option>
+                                <option value="without_audit">Disable Audit</option>
+                                <option value="random_legal_supervisor">Random legal Supervisor</option>
+                            </select>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted);">
+                            Seed
+                            <input id="supervisor-random-seed" type="number" value="0" step="1" style="width: 5.5rem;" title="Random Supervisor seed" disabled>
+                        </label>
+                        <button class="btn btn-outline" onclick="queueUnrunImages()">Queue All Unrun Images</button>
+                        <button class="btn btn-outline" onclick="resumeAllPaused()">Resume All Paused</button>
+                        <button class="btn" onclick="runSelected()">Run Selected Images</button>
+                    </div>
+                </div>
+
+                <div class="image-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;">Select</th>
+                                <th>Image & Name</th>
+                                <th>Ground Truth Coordinate</th>
+                                <th>Ground Truth Address</th>
+                                <th>Historical Run Trials</th>
+                            </tr>
+                        </thead>
+                        <tbody id="image-list-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination-container" id="pagination-controls-container"></div>
+            </div>
+        </div>
+
+        <!-- Right Column: Active Queue, Providers & Exception Monitor -->
+        <div class="side-panel">
+            <!-- Active Queue Card -->
+            <div class="card" style="max-height: 350px; display: flex; flex-direction: column;">
+                <div class="card-title">
+                    <span>Active Queue</span>
+                    <span id="queue-size-badge" style="font-size: 0.8rem; background: var(--accent-primary); padding: 0.2rem 0.6rem; border-radius: 9999px;">0 in queue</span>
+                </div>
+                <div class="progress-list" id="progress-list-container" style="flex-grow: 1; overflow-y: auto;">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- LLM Providers Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span>LLM Providers</span>
+                    <button class="btn btn-sm btn-outline" onclick="showAddProviderModal()" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">+ Add</button>
+                </div>
+                <div id="providers-list-container" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 280px; overflow-y: auto; padding-right: 0.25rem;">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- AMap Keys Pool Card -->
+            <div class="card">
+                <div class="card-title">AMap Keys Pool</div>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div id="amap-keys-list-container" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 150px; overflow-y: auto; padding-right: 0.25rem;">
+                        <!-- Populated dynamically -->
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="new-amap-key" placeholder="Add AMap API Key" style="flex-grow: 1; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.35rem 0.5rem; border-radius: 6px; outline: none; font-family: inherit; font-size: 0.8rem;">
+                        <button class="btn btn-sm" onclick="addAMapKey()" style="padding: 0.35rem 0.6rem; font-size: 0.8rem;">Add</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exception Monitor Card -->
+            <div class="card" style="border-color: rgba(239, 68, 68, 0.25);">
+                <div class="card-title" style="color: var(--danger); margin-bottom: 0.75rem;">Exception Monitor</div>
+                <div id="exceptions-console" style="background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(239, 68, 68, 0.15); border-radius: 8px; padding: 0.75rem; font-family: monospace; font-size: 0.75rem; color: #fca5a5; max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem;">
+                    <div style="color: var(--text-muted);">No exceptions detected.</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Add Provider Modal -->
+    <div id="provider-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(5px); z-index: 1000; align-items: center; justify-content: center;">
+        <div class="card" style="width: 450px; background: #1e293b; border: 1px solid var(--border-color); box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div class="card-title">Add LLM Provider</div>
+            <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+                    <label style="font-size: 0.8rem; color: var(--text-muted);">Provider Name</label>
+                    <input type="text" id="prov-name" placeholder="e.g. OpenRouter Qwen" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem; border-radius: 6px; outline: none; font-family: inherit;">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+                    <label style="font-size: 0.8rem; color: var(--text-muted);">Model Name</label>
+                    <input type="text" id="prov-model" placeholder="e.g. qwen/qwen-2.5-72b-instruct" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem; border-radius: 6px; outline: none; font-family: inherit;">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+                    <label style="font-size: 0.8rem; color: var(--text-muted);">Base URL</label>
+                    <input type="text" id="prov-url" placeholder="e.g. https://openrouter.ai/api/v1" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem; border-radius: 6px; outline: none; font-family: inherit;">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+                    <label style="font-size: 0.8rem; color: var(--text-muted);">API Key</label>
+                    <input type="password" id="prov-key" placeholder="API Key" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem; border-radius: 6px; outline: none; font-family: inherit;">
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 0.5rem;">
+                    <label style="font-size: 0.85rem; color: var(--text-muted);">Thinking Mode (globally disabled)</label>
+                    <label class="switch">
+                        <input type="checkbox" id="prov-thinking" disabled>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem;">
+                    <button class="btn btn-outline" onclick="hideAddProviderModal()">Cancel</button>
+                    <button class="btn" onclick="saveNewProvider()">Save Provider</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws;
+        let imagesData = [];
+        let taskStatesMap = {};
+        let currentPage = 1;
+        let itemsPerPage = 20;
+        // Persist image selection across re-renders (fetchImages() rebuilds the
+        // table from scratch every ~5s via the throttled WS-driven refresh, which
+        // would otherwise wipe checkbox state stored only in the DOM).
+        let selectedFilenames = new Set();
+
+        async function fetchImages() {
+            try {
+                const res = await fetch("/api/images");
+                imagesData = await res.json();
+                renderImages();
+            } catch (e) {
+                console.error("Failed to fetch images", e);
+            }
+        }
+
+        async function fetchPromptLogging() {
+            try {
+                const res = await fetch("/api/prompt_logging");
+                const data = await res.json();
+                document.getElementById("prompt-logging").checked = data.enable_logging || false;
+            } catch (e) {
+                console.error("Failed to fetch prompt logging setting", e);
+            }
+        }
+
+        function renderImages() {
+            const tbody = document.getElementById("image-list-tbody");
+            tbody.innerHTML = "";
+
+            const totalItems = imagesData.length;
+            const totalPages = Math.ceil(totalItems / itemsPerPage);
+            
+            if (currentPage > totalPages) currentPage = Math.max(1, totalPages);
+            
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+            
+            const pageData = imagesData.slice(startIndex, endIndex);
+
+            pageData.forEach(img => {
+                const tr = document.createElement("tr");
+
+                // Checkbox
+                const tdCheck = document.createElement("td");
+                const chk = document.createElement("input");
+                chk.type = "checkbox";
+                chk.value = img.filename;
+                chk.classList.add("image-chk");
+                chk.style.width = "18px";
+                chk.style.height = "18px";
+                chk.style.cursor = "pointer";
+                // Restore selection persisted across re-renders and keep it in sync
+                chk.checked = selectedFilenames.has(img.filename);
+                chk.addEventListener("change", () => {
+                    if (chk.checked) selectedFilenames.add(img.filename);
+                    else selectedFilenames.delete(img.filename);
+                    syncSelectAllCheckbox();
+                });
+                tdCheck.appendChild(chk);
+                tr.appendChild(tdCheck);
+
+                // Image & Name
+                const tdImg = document.createElement("td");
+                tdImg.classList.add("img-cell");
+                const thumb = document.createElement("img");
+                thumb.src = img.thumbnail_url;
+                thumb.classList.add("img-thumb");
+                tdImg.appendChild(thumb);
+                const spanName = document.createElement("span");
+                spanName.textContent = img.filename;
+                spanName.style.wordBreak = "break-all";
+                tdImg.appendChild(spanName);
+                tr.appendChild(tdImg);
+
+                // Coordinates
+                const tdCoord = document.createElement("td");
+                tdCoord.textContent = img.true_lat ? `${img.true_lat.toFixed(5)}, ${img.true_lon.toFixed(5)}` : "None";
+                tr.appendChild(tdCoord);
+
+                // Address
+                const tdAddr = document.createElement("td");
+                tdAddr.textContent = img.true_address || "None";
+                tdAddr.style.maxWidth = "200px";
+                tdAddr.style.wordBreak = "break-all";
+                tr.appendChild(tdAddr);
+
+                // Runs
+                const tdRuns = document.createElement("td");
+                const runsListDiv = document.createElement("div");
+                runsListDiv.classList.add("runs-list");
+
+                img.runs.forEach(run => {
+                    const runBadge = document.createElement("div");
+                    runBadge.classList.add("run-badge");
+
+                    const statusSpan = document.createElement("span");
+                    const dot = document.createElement("span");
+                    dot.classList.add("status-dot", `status-${run.status}`);
+                    statusSpan.appendChild(dot);
+                    statusSpan.append(run.run_id);
+                    runBadge.appendChild(statusSpan);
+
+                    const detailsSpan = document.createElement("span");
+                    detailsSpan.style.color = "var(--text-muted)";
+                    detailsSpan.style.marginLeft = "1rem";
+                    
+                    let detailsText = "";
+                    const hierarchyMode = run.hierarchical_reasoning_mode || "revocable";
+                    const derivedVariant = run.audit_mode === "disabled"
+                        ? "without_audit"
+                        : run.supervisor_policy === "uniform_random_legal"
+                        ? "random_legal_supervisor"
+                        : run.external_tools_mode === "disabled"
+                        ? "without_external_tools"
+                        : hierarchyMode === "no_backtracking"
+                        ? (run.local_evidence_mode === "holistic" ? "ablation1_ablation3" : "ablation3")
+                        : (run.local_evidence_mode === "holistic"
+                            ? (run.evidential_state_mode !== "csg" ? "ablation1_ablation2" : "ablation1")
+                            : (run.evidential_state_mode !== "csg" ? "ablation2" : "full"));
+                    const variant = run.experiment_variant || derivedVariant;
+                    const variantLabel = {
+                        full: "FULL",
+                        ablation1: "ABLATION-1",
+                        ablation2: "ABLATION-2",
+                        ablation1_ablation2: "ABLATION-1+2",
+                        ablation3: "ABLATION-3",
+                        ablation1_ablation3: "ABLATION-1+3",
+                        without_audit: "WITHOUT AUDIT",
+                        random_legal_supervisor: "RANDOM SUPERVISOR",
+                        without_external_tools: "W/O EXTERNAL TOOLS"
+                    }[variant] || variant.toUpperCase();
+                    if (run.status === "succeeded") {
+                        const distStr = run.distance_km !== null ? `${run.distance_km.toFixed(1)} km` : "N/A";
+                        const tokensStr = run.total_tokens ? `${run.total_tokens} tokens` : "";
+                        const modeLabel = run.local_evidence_mode === "holistic" ? "HOLISTIC" : "SLICING";
+                        const stateLabel = run.evidential_state_mode === "chronological_structured_text_ablation2"
+                            ? "CHRONO-ABLATION-2"
+                            : (run.evidential_state_mode === "chronological_structured_text" ? "CHRONO-LITE" : "CSG");
+                        const hierarchyLabel = hierarchyMode === "no_backtracking" ? "NO-BACKTRACK" : "REVOCABLE";
+                        const toolsLabel = run.external_tools_mode === "disabled" ? "NO-TOOLS" : "TOOLS";
+                        detailsText = `${variantLabel} | ${modeLabel} + ${stateLabel} + ${hierarchyLabel} + ${toolsLabel} | ${distStr} | ${tokensStr}`;
+                    } else if (run.status === "failed") {
+                        detailsText = `${variantLabel} | Failed`;
+                    } else {
+                        detailsText = `${variantLabel} | ${run.status.toUpperCase()}`;
+                    }
+
+                    detailsSpan.textContent = detailsText;
+                    runBadge.appendChild(detailsSpan);
+
+                    // Pause/Resume button if active/paused
+                    if (run.status === "running") {
+                        const pauseBtn = document.createElement("button");
+                        pauseBtn.classList.add("btn", "btn-sm", "btn-outline");
+                        pauseBtn.textContent = "Pause";
+                        pauseBtn.style.padding = "0.1rem 0.4rem";
+                        pauseBtn.style.marginLeft = "0.5rem";
+                        pauseBtn.style.fontSize = "0.7rem";
+                        pauseBtn.onclick = async (e) => {
+                            e.stopPropagation();
+                            await pauseRun(run.run_id);
+                        };
+                        runBadge.appendChild(pauseBtn);
+                    } else if (run.status === "paused") {
+                        const resumeBtn = document.createElement("button");
+                        resumeBtn.classList.add("btn", "btn-sm");
+                        resumeBtn.textContent = "Resume";
+                        resumeBtn.style.padding = "0.1rem 0.4rem";
+                        resumeBtn.style.marginLeft = "0.5rem";
+                        resumeBtn.style.fontSize = "0.7rem";
+                        resumeBtn.onclick = async (e) => {
+                            e.stopPropagation();
+                            await resumeRun(run.run_id, img.filename, run.local_evidence_mode, run.evidential_state_mode, run.hierarchical_reasoning_mode, run.external_tools_mode, run.audit_mode, run.supervisor_policy, run.supervisor_random_seed);
+                        };
+                        runBadge.appendChild(resumeBtn);
+                    }
+
+                    // Delete button
+                    const delBtn = document.createElement("button");
+                    delBtn.classList.add("btn", "btn-sm", "btn-danger", "btn-outline");
+                    delBtn.textContent = "×";
+                    delBtn.style.padding = "0.1rem 0.3rem";
+                    delBtn.style.marginLeft = "0.5rem";
+                    delBtn.style.border = "none";
+                    delBtn.onclick = async (e) => {
+                        e.stopPropagation();
+                        if (confirm(`Delete run ${run.run_id}?`)) {
+                            await deleteRun(run.run_id);
+                        }
+                    };
+                    runBadge.appendChild(delBtn);
+
+                    runsListDiv.appendChild(runBadge);
+                });
+
+                tdRuns.appendChild(runsListDiv);
+                tr.appendChild(tdRuns);
+
+                tbody.appendChild(tr);
+            });
+
+            renderPaginationControls(totalPages);
+            syncSelectAllCheckbox();
+        }
+
+        function renderPaginationControls(totalPages) {
+            const container = document.getElementById("pagination-controls-container");
+            container.innerHTML = "";
+
+            const totalItems = imagesData.length;
+            const startIndex = totalItems > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
+            const endIndex = Math.min(startIndex + itemsPerPage - 1, totalItems);
+
+            // Info
+            const info = document.createElement("div");
+            info.classList.add("pagination-info");
+            info.textContent = totalItems > 0 
+                ? `Showing ${startIndex}-${endIndex} of ${totalItems} images` 
+                : "No images";
+            container.appendChild(info);
+
+            // Button Area
+            const btnArea = document.createElement("div");
+            btnArea.classList.add("pagination-buttons");
+
+            // Page Size Selector
+            const sizeLabel = document.createElement("label");
+            sizeLabel.textContent = "Show:";
+            sizeLabel.style.fontSize = "0.85rem";
+            sizeLabel.style.color = "var(--text-muted)";
+            btnArea.appendChild(sizeLabel);
+
+            const sizeSelect = document.createElement("select");
+            sizeSelect.classList.add("page-select");
+            [10, 20, 50, 100].forEach(size => {
+                const opt = document.createElement("option");
+                opt.value = size;
+                opt.textContent = size;
+                if (size === itemsPerPage) opt.selected = true;
+                sizeSelect.appendChild(opt);
+            });
+            sizeSelect.onchange = (e) => {
+                itemsPerPage = parseInt(e.target.value);
+                currentPage = 1;
+                renderImages();
+            };
+            btnArea.appendChild(sizeSelect);
+
+            // Divider
+            const divider = document.createElement("span");
+            divider.style.width = "1px";
+            divider.style.height = "16px";
+            divider.style.backgroundColor = "var(--border-color)";
+            divider.style.margin = "0 0.5rem";
+            btnArea.appendChild(divider);
+
+            // Prev Button
+            const btnPrev = document.createElement("button");
+            btnPrev.classList.add("page-btn");
+            btnPrev.textContent = "Prev";
+            btnPrev.disabled = currentPage === 1;
+            btnPrev.onclick = () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderImages();
+                }
+            };
+            btnArea.appendChild(btnPrev);
+
+            // Current Page Text
+            const pageNum = document.createElement("span");
+            pageNum.textContent = `Page ${currentPage} of ${totalPages || 1}`;
+            pageNum.style.fontSize = "0.85rem";
+            pageNum.style.margin = "0 0.5rem";
+            btnArea.appendChild(pageNum);
+
+            // Next Button
+            const btnNext = document.createElement("button");
+            btnNext.classList.add("page-btn");
+            btnNext.textContent = "Next";
+            btnNext.disabled = currentPage === totalPages || totalPages === 0;
+            btnNext.onclick = () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderImages();
+                }
+            };
+            btnArea.appendChild(btnNext);
+
+            container.appendChild(btnArea);
+        }
+
+        function selectAll(checked) {
+            document.querySelectorAll(".image-chk").forEach(chk => {
+                chk.checked = checked;
+                if (checked) selectedFilenames.add(chk.value);
+                else selectedFilenames.delete(chk.value);
+            });
+        }
+
+        // Reflect the persisted selection onto the header "select all" checkbox:
+        // fully checked when every visible row is selected, indeterminate when
+        // only some are, unchecked otherwise. Called after each renderImages().
+        function syncSelectAllCheckbox() {
+            const headerChk = document.getElementById("select-all");
+            if (!headerChk) return;
+            const visible = Array.from(document.querySelectorAll(".image-chk"));
+            if (visible.length === 0) {
+                headerChk.checked = false;
+                headerChk.indeterminate = false;
+                return;
+            }
+            const checkedCount = visible.filter(c => c.checked).length;
+            headerChk.checked = checkedCount === visible.length;
+            headerChk.indeterminate = checkedCount > 0 && checkedCount < visible.length;
+        }
+
+        function syncHierarchyMode() {
+            const stateMode = document.getElementById("evidential-state-mode").value;
+            const hierarchy = document.getElementById("hierarchical-reasoning-mode");
+            const incompatible = stateMode !== "csg";
+            if (incompatible) hierarchy.value = "revocable";
+            hierarchy.disabled = incompatible;
+            hierarchy.title = incompatible
+                ? "No-backtracking requires the CSG evidential state"
+                : "Hierarchical hypothesis revision strategy";
+        }
+
+        function syncExternalToolsMode() {
+            const disabled = document.getElementById("external-tools-mode").value === "disabled";
+            const local = document.getElementById("local-evidence-mode");
+            const state = document.getElementById("evidential-state-mode");
+            const hierarchy = document.getElementById("hierarchical-reasoning-mode");
+            if (disabled) {
+                local.value = "detector_semantic_slicing";
+                state.value = "csg";
+                hierarchy.value = "revocable";
+            }
+            local.disabled = disabled;
+            state.disabled = disabled;
+            hierarchy.disabled = disabled || state.value !== "csg";
+        }
+
+        function selectedDispatchConfig() {
+            const mode = document.getElementById("dispatch-mode").value;
+            return {
+                audit_mode: mode === "without_audit" ? "disabled" : "enabled",
+                supervisor_policy: mode === "random_legal_supervisor" ? "uniform_random_legal" : "llm",
+                supervisor_random_seed: Number.parseInt(
+                    document.getElementById("supervisor-random-seed").value || "0",
+                    10
+                )
+            };
+        }
+
+        function syncDispatchMode() {
+            const dispatch = document.getElementById("dispatch-mode").value;
+            const controlled = dispatch !== "full";
+            const local = document.getElementById("local-evidence-mode");
+            const state = document.getElementById("evidential-state-mode");
+            const hierarchy = document.getElementById("hierarchical-reasoning-mode");
+            const tools = document.getElementById("external-tools-mode");
+            if (controlled) {
+                local.value = "detector_semantic_slicing";
+                state.value = "csg";
+                hierarchy.value = "revocable";
+                tools.value = "full";
+            }
+            local.disabled = controlled;
+            state.disabled = controlled;
+            hierarchy.disabled = controlled || state.value !== "csg";
+            tools.disabled = controlled;
+            document.getElementById("supervisor-random-seed").disabled =
+                dispatch !== "random_legal_supervisor";
+        }
+
+        async function runSelected() {
+            const selected = [];
+            document.querySelectorAll(".image-chk:checked").forEach(chk => {
+                selected.push(chk.value);
+            });
+
+            if (selected.length === 0) {
+                alert("Please select at least one image to run.");
+                return;
+            }
+
+            try {
+                const dispatch = selectedDispatchConfig();
+                const res = await fetch("/api/run", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        images: selected,
+                        local_evidence_mode: document.getElementById("local-evidence-mode").value,
+                        evidential_state_mode: document.getElementById("evidential-state-mode").value,
+                        hierarchical_reasoning_mode: document.getElementById("hierarchical-reasoning-mode").value,
+                        external_tools_mode: document.getElementById("external-tools-mode").value,
+                        ...dispatch
+                    })
+                });
+                const data = await res.json();
+                console.log("Queued tasks", data);
+                // Uncheck all and clear persisted selection
+                selectedFilenames.clear();
+                document.getElementById("select-all").checked = false;
+                selectAll(false);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function pauseRun(runId) {
+            await fetch("/api/pause", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ run_id: runId })
+            });
+        }
+
+        async function resumeAllPaused() {
+            // Count paused runs from the image list rather than the live
+            // queue: a paused task can live in the image grid's historical
+            // trials (e.g. left over from a prior session / server restart)
+            // without currently being in _task_states. imagesData reflects
+            // every run dir on disk, so it's the comprehensive view.
+            const paused = [];
+            imagesData.forEach(img => {
+                (img.runs || []).forEach(r => {
+                    if (r.status === "paused") paused.push(r);
+                });
+            });
+            if (paused.length === 0) {
+                alert("No paused tasks to resume.");
+                return;
+            }
+            if (!confirm(`Resume all ${paused.length} paused task${paused.length > 1 ? "s" : ""}?`)) return;
+            try {
+                // The server is authoritative for what actually gets resumed
+                // (it re-scans disk + _task_states). Refresh both views on
+                // success; the WS push also re-renders the live queue.
+                const res = await fetch("/api/resume_all", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" }
+                });
+                const data = await res.json();
+                if (data.count === 0) {
+                    alert("No paused tasks to resume.");
+                } else {
+                    console.log(`Resumed ${data.count} paused task(s)`, data.run_ids);
+                }
+                fetchImages();
+            } catch (e) {
+                console.error("Failed to resume all paused tasks", e);
+                alert("Failed to resume paused tasks (network error).");
+            }
+        }
+
+        async function queueUnrunImages() {
+            if (!confirm("Queue every benchmark image that has no execution records yet?")) return;
+            try {
+                const dispatch = selectedDispatchConfig();
+                const res = await fetch("/api/queue_unrun", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        local_evidence_mode: document.getElementById("local-evidence-mode").value,
+                        evidential_state_mode: document.getElementById("evidential-state-mode").value,
+                        hierarchical_reasoning_mode: document.getElementById("hierarchical-reasoning-mode").value,
+                        external_tools_mode: document.getElementById("external-tools-mode").value,
+                        ...dispatch
+                    })
+                });
+                const data = await res.json();
+                if (data.queued > 0) {
+                    console.log(`Queued ${data.queued} unrun image(s)`);
+                } else {
+                    alert("No unrun images found — every image already has an execution record.");
+                }
+            } catch (e) {
+                console.error("Failed to queue unrun images", e);
+                alert("Failed to queue unrun images (network error).");
+            }
+        }
+
+        async function resumeRun(runId, filename, localEvidenceMode, evidentialStateMode, hierarchicalReasoningMode, externalToolsMode, auditMode, supervisorPolicy, supervisorRandomSeed) {
+            const fname = filename || taskStatesMap[runId]?.image_filename;
+            if (!fname) return;
+            const mode = localEvidenceMode || taskStatesMap[runId]?.local_evidence_mode || "detector_semantic_slicing";
+            const stateMode = evidentialStateMode || taskStatesMap[runId]?.evidential_state_mode || "csg";
+            const hierarchyMode = hierarchicalReasoningMode || taskStatesMap[runId]?.hierarchical_reasoning_mode || "revocable";
+            const toolsMode = externalToolsMode || taskStatesMap[runId]?.external_tools_mode || "full";
+            const resolvedAuditMode = auditMode || taskStatesMap[runId]?.audit_mode || "enabled";
+            const resolvedSupervisorPolicy = supervisorPolicy || taskStatesMap[runId]?.supervisor_policy || "llm";
+            const resolvedSupervisorSeed = supervisorRandomSeed ?? taskStatesMap[runId]?.supervisor_random_seed ?? 0;
+            // Optimistic update: flip the badge to QUEUED immediately so the
+            // click feels instant. This is honest — the task is re-queued, not
+            // running yet; it only becomes RUNNING when the scheduler actually
+            // starts it (next WS push). taskStatesMap may be empty when resuming
+            // from the image grid before the queue has rendered; in that case
+            // skip the local update and rely on the WS push.
+            if (taskStatesMap[runId]) {
+                taskStatesMap[runId].status = "queued";
+                renderActiveQueue(Object.values(taskStatesMap));
+            }
+            await fetch("/api/run", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    images: [fname],
+                    local_evidence_mode: mode,
+                    evidential_state_mode: stateMode,
+                    hierarchical_reasoning_mode: hierarchyMode,
+                    external_tools_mode: toolsMode,
+                    audit_mode: resolvedAuditMode,
+                    supervisor_policy: resolvedSupervisorPolicy,
+                    supervisor_random_seed: resolvedSupervisorSeed
+                })
+            });
+            // Refresh the image grid so its run badge reflects the new status
+            // immediately, instead of waiting for the throttled (~5s) WS-driven
+            // refresh. (Selection is preserved across this re-render — see
+            // selectedFilenames.)
+            fetchImages();
+        }
+
+        async function deleteRun(runId) {
+            try {
+                await fetch("/api/runs/delete", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ run_id: runId })
+                });
+                fetchImages();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function changeConcurrency(val) {
+            const limit = parseInt(val) || 2;
+            await fetch("/api/concurrency", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ concurrency: limit })
+            });
+        }
+
+        async function togglePromptLogging(checked) {
+            await fetch("/api/prompt_logging", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ enable_logging: checked })
+            });
+        }
+
+        let localProvidersList = [];
+
+        function updateExceptionsConsole(exceptions) {
+            const consoleBox = document.getElementById("exceptions-console");
+            consoleBox.innerHTML = "";
+            if (!exceptions || exceptions.length === 0) {
+                consoleBox.innerHTML = `<div style="color: var(--text-muted);">No exceptions detected.</div>`;
+                return;
+            }
+            exceptions.forEach(exc => {
+                const line = document.createElement("div");
+                line.style.borderBottom = "1px solid rgba(239, 68, 68, 0.1)";
+                line.style.paddingBottom = "0.25rem";
+                line.style.marginBottom = "0.25rem";
+                line.innerHTML = `
+                    <span style="color: var(--danger); font-weight: 600;">[${exc.timestamp}]</span> 
+                    <span style="color: var(--text-main); font-weight: 500;">${exc.run_id.split('_run_')[0]}</span>: 
+                    <span style="color: #fca5a5; font-style: italic;">${exc.error}</span>
+                `;
+                consoleBox.appendChild(line);
+            });
+            consoleBox.scrollTop = consoleBox.scrollHeight;
+        }
+
+        function updateProvidersList(providers) {
+            if (!providers) return;
+            localProvidersList = providers;
+            const container = document.getElementById("providers-list-container");
+            container.innerHTML = "";
+            
+            if (providers.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 1rem;">No providers configured</div>`;
+                return;
+            }
+
+            providers.forEach(prov => {
+                const item = document.createElement("div");
+                item.style.background = "rgba(15, 23, 42, 0.3)";
+                item.style.border = "1px solid var(--border-color)";
+                item.style.borderRadius = "10px";
+                item.style.padding = "0.75rem";
+                item.style.display = "flex";
+                item.style.flexDirection = "column";
+                item.style.gap = "0.4rem";
+
+                item.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 600; font-size: 0.85rem; color: var(--text-main);">${prov.name}</span>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <label class="switch" style="transform: scale(0.85);">
+                                <input type="checkbox" ${prov.active ? 'checked' : ''} onchange="toggleProvider('${prov.id}', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                            <button class="btn btn-sm btn-danger btn-outline" onclick="deleteProvider('${prov.id}')" style="padding: 0.1rem 0.3rem; border: none; font-size: 0.8rem; background: transparent; color: var(--danger);">×</button>
+                        </div>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.2;">
+                        Model: ${prov.model}<br>
+                        URL: ${prov.base_url.substring(0, 35)}${prov.base_url.length > 35 ? '...' : ''}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.2rem; border-top: 1px solid rgba(255,255,255,0.03); padding-top: 0.3rem;">
+                        <span id="latency-${prov.id}" style="font-size: 0.7rem; color: var(--text-muted);">Latency: --</span>
+                        <button class="btn btn-sm btn-outline" onclick="testProviderConnection('${prov.id}')" style="padding: 0.15rem 0.4rem; font-size: 0.7rem; border-radius: 4px;">Test</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        let localAMapKeysList = [];
+
+        function updateAMapKeysList(keys) {
+            if (!keys) return;
+            localAMapKeysList = keys;
+            const container = document.getElementById("amap-keys-list-container");
+            container.innerHTML = "";
+
+            if (keys.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 0.5rem;">No keys in pool</div>`;
+                return;
+            }
+
+            keys.forEach((key, idx) => {
+                const item = document.createElement("div");
+                item.style.background = "rgba(15, 23, 42, 0.3)";
+                item.style.border = "1px solid var(--border-color)";
+                item.style.borderRadius = "6px";
+                item.style.padding = "0.4rem 0.6rem";
+                item.style.display = "flex";
+                item.style.justifyContent = "space-between";
+                item.style.alignItems = "center";
+
+                let masked = key;
+                if (key.length > 8) {
+                    masked = key.substring(0, 4) + "..." + key.substring(key.length - 4);
+                }
+
+                item.innerHTML = `
+                    <span style="font-family: monospace; font-size: 0.8rem; color: var(--text-main);">${masked}</span>
+                    <button class="btn btn-sm btn-danger btn-outline" onclick="deleteAMapKey('${key}')" style="padding: 0.1rem 0.3rem; border: none; font-size: 0.8rem; background: transparent; color: var(--danger); cursor: pointer;">×</button>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        async function addAMapKey() {
+            const input = document.getElementById("new-amap-key");
+            const newKey = input.value.trim();
+            if (!newKey) {
+                alert("Please enter a key.");
+                return;
+            }
+            if (localAMapKeysList.includes(newKey)) {
+                alert("Key already exists in the pool.");
+                return;
+            }
+            const updated = [...localAMapKeysList, newKey];
+            try {
+                const res = await fetch("/api/amap_keys", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(updated)
+                });
+                if (res.ok) {
+                    input.value = "";
+                    // Update local state + UI immediately (don't wait for the WS push).
+                    // Backend set_amap_keys() has already swapped the live pool, so the
+                    // running workflow's NEXT amap call will use the new key set.
+                    updateAMapKeysList(updated);
+                } else {
+                    alert("Failed to add key (server error).");
+                }
+            } catch (e) {
+                console.error("Failed to add AMap key", e);
+                alert("Failed to add key (network error).");
+            }
+        }
+
+        async function deleteAMapKey(key) {
+            if (!confirm("Are you sure you want to remove this key from the pool?")) return;
+            const updated = localAMapKeysList.filter(k => k !== key);
+            try {
+                const res = await fetch("/api/amap_keys", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(updated)
+                });
+                if (res.ok) {
+                    // Update local state + UI immediately. The backend pool is already
+                    // swapped live (get_amap_api_key reads the current list each call),
+                    // so the deleted key will not be picked by the next amap call.
+                    updateAMapKeysList(updated);
+                } else {
+                    alert("Failed to delete key (server error).");
+                }
+            } catch (e) {
+                console.error("Failed to delete AMap key", e);
+                alert("Failed to delete key (network error).");
+            }
+        }
+
+        function showAddProviderModal() {
+            document.getElementById("provider-modal").style.display = "flex";
+        }
+
+        function hideAddProviderModal() {
+            document.getElementById("provider-modal").style.display = "none";
+            document.getElementById("prov-name").value = "";
+            document.getElementById("prov-model").value = "";
+            document.getElementById("prov-url").value = "";
+            document.getElementById("prov-key").value = "";
+            document.getElementById("prov-thinking").checked = false;
+        }
+
+        async function saveNewProvider() {
+            const name = document.getElementById("prov-name").value.trim();
+            const model = document.getElementById("prov-model").value.trim();
+            const base_url = document.getElementById("prov-url").value.trim();
+            const api_key = document.getElementById("prov-key").value;
+            const enable_thinking = false;
+
+            if (!name || !model || !base_url || !api_key) {
+                alert("Please fill in all provider fields.");
+                return;
+            }
+
+            const newProv = {
+                id: "prov_" + Date.now(),
+                name,
+                model,
+                base_url,
+                api_key,
+                enable_thinking,
+                active: true
+            };
+
+            const updatedProviders = [...localProvidersList, newProv];
+            try {
+                const res = await fetch("/api/providers", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(updatedProviders)
+                });
+                const data = await res.json();
+                hideAddProviderModal();
+            } catch (e) {
+                console.error("Failed to save provider", e);
+            }
+        }
+
+        async function toggleProvider(id, active) {
+            const updated = localProvidersList.map(p => {
+                if (p.id === id) return { ...p, active };
+                return p;
+            });
+            try {
+                await fetch("/api/providers", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(updated)
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function deleteProvider(id) {
+            if (!confirm("Are you sure you want to delete this provider?")) return;
+            const updated = localProvidersList.filter(p => p.id !== id);
+            try {
+                await fetch("/api/providers", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(updated)
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function testProviderConnection(id) {
+            const prov = localProvidersList.find(p => p.id === id);
+            if (!prov) return;
+
+            const latSpan = document.getElementById(`latency-${id}`);
+            latSpan.textContent = "Testing...";
+            latSpan.style.color = "var(--warning)";
+
+            try {
+                const res = await fetch("/api/providers/test", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: prov.model,
+                        base_url: prov.base_url,
+                        api_key: prov.api_key,
+                        enable_thinking: false
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    latSpan.textContent = `${data.latency_ms.toFixed(0)} ms`;
+                    latSpan.style.color = "var(--success)";
+                } else {
+                    latSpan.textContent = "Error";
+                    latSpan.style.color = "var(--danger)";
+                }
+            } catch (e) {
+                latSpan.textContent = "Offline";
+                latSpan.style.color = "var(--danger)";
+            }
+        }
+
+        function initWebSocket() {
+            const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                // Update Concurrency Limit
+                document.getElementById("concurrency").value = data.concurrency;
+                
+                // Update Queue size badge
+                document.getElementById("queue-size-badge").textContent = `${data.queue_size} in queue`;
+                
+                // Render stats
+                updateStats(data.stats);
+                
+                // Render active queue progress items
+                renderActiveQueue(data.task_states);
+
+                // Update exceptions monitor console
+                updateExceptionsConsole(data.exceptions);
+
+                // Update providers list
+                updateProvidersList(data.providers);
+
+                // Update amap keys list
+                updateAMapKeysList(data.amap_keys);
+
+                // Update hourly chart
+                if (data.hourly_runs) {
+                    updateHourlyChart(data.hourly_runs);
+                }
+
+                // Update LLM latency line chart
+                if (data.llm_latency) {
+                    renderLlmLatencyChart(data.llm_latency);
+                }
+            };
+
+            ws.onclose = () => {
+                console.log("WS closed, reconnecting...");
+                setTimeout(initWebSocket, 2000);
+            };
+        }
+
+        function updateStats(stats) {
+            if (!stats) return;
+            document.getElementById("stat-total-runs").textContent = stats.total_runs || 0;
+
+            const updateAcc = (idPrefix, key) => {
+                const avgVal = (stats.avg_accuracy?.[key] || 0.0).toFixed(1) + "%";
+                const bestVal = (stats.best_accuracy?.[key] || 0.0).toFixed(1) + "%";
+                document.getElementById(`stat-${idPrefix}`).textContent = bestVal;
+                document.getElementById(`avg-${idPrefix}`).textContent = avgVal;
+                document.getElementById(`best-${idPrefix}`).textContent = bestVal;
+            };
+
+            updateAcc("1km", "within_1km");
+            updateAcc("25km", "within_25km");
+            updateAcc("200km", "within_200km");
+            updateAcc("750km", "within_750km");
+            updateAcc("2500km", "within_2500km");
+        }
+
+        function renderActiveQueue(taskStates) {
+            const container = document.getElementById("progress-list-container");
+            container.innerHTML = "";
+            taskStatesMap = {};
+
+            // Sort so running items are on top
+            taskStates.sort((a, b) => {
+                const statusOrder = { "running": 0, "queued": 1, "paused": 2, "succeeded": 3, "failed": 4 };
+                return (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99);
+            });
+
+            // If queue is empty
+            if (taskStates.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 2rem;">No active runs</div>`;
+                return;
+            }
+
+            taskStates.forEach(task => {
+                taskStatesMap[task.run_id] = task;
+
+                const item = document.createElement("div");
+                item.classList.add("progress-item");
+
+                const header = document.createElement("div");
+                header.classList.add("progress-header");
+                header.innerHTML = `
+                    <span class="progress-header-title">
+                        <span class="status-dot status-${task.status}"></span>${task.run_id.split('_run_')[0]}
+                    </span>
+                    <span style="color: var(--text-muted); font-size: 0.75rem; flex-shrink: 0; margin-top: 1px;">${task.status.toUpperCase()}</span>
+                `;
+                item.appendChild(header);
+
+                // Progress Bar (out of MAX_ROUNDS=10, since MAX_ROUNDS is 10 in agent)
+                const maxRounds = 10;
+                const pct = Math.min(100, ((task.progress || 0) / maxRounds) * 100);
+
+                const barContainer = document.createElement("div");
+                barContainer.classList.add("progress-bar-container");
+                const bar = document.createElement("div");
+                bar.classList.add("progress-bar");
+                bar.style.width = `${pct}%`;
+                barContainer.appendChild(bar);
+                item.appendChild(barContainer);
+
+                // Meta details
+                const meta = document.createElement("div");
+                meta.classList.add("progress-meta");
+                
+                const timeElapsed = task.duration ? `${task.duration.toFixed(1)}s` : "0s";
+                const tokensCount = task.tokens ? `${task.tokens} tokens` : "0 tokens";
+                const taskHierarchyMode = task.hierarchical_reasoning_mode || "revocable";
+                const taskVariant = task.experiment_variant || (
+                    task.audit_mode === "disabled"
+                    ? "without_audit"
+                    : task.supervisor_policy === "uniform_random_legal"
+                    ? "random_legal_supervisor"
+                    : task.external_tools_mode === "disabled"
+                        ? "without_external_tools"
+                        : taskHierarchyMode === "no_backtracking"
+                        ? (task.local_evidence_mode === "holistic" ? "ablation1_ablation3" : "ablation3")
+                        : (task.local_evidence_mode === "holistic"
+                            ? (task.evidential_state_mode !== "csg" ? "ablation1_ablation2" : "ablation1")
+                            : (task.evidential_state_mode !== "csg" ? "ablation2" : "full"))
+                );
+                const taskVariantLabel = {
+                    full: "FULL",
+                    ablation1: "ABLATION-1",
+                    ablation2: "ABLATION-2",
+                    ablation1_ablation2: "ABLATION-1+2",
+                    ablation3: "ABLATION-3",
+                    ablation1_ablation3: "ABLATION-1+3",
+                    without_audit: "WITHOUT AUDIT",
+                    random_legal_supervisor: "RANDOM SUPERVISOR",
+                    without_external_tools: "W/O EXTERNAL TOOLS"
+                }[taskVariant] || taskVariant.toUpperCase();
+                meta.innerHTML = `
+                    <span>${taskVariantLabel} | Round: ${task.progress || 0} / ${maxRounds}</span>
+                    <span>${timeElapsed} | ${tokensCount}</span>
+                `;
+                item.appendChild(meta);
+
+                // Action buttons
+                const actions = document.createElement("div");
+                actions.classList.add("progress-actions");
+
+                if (task.status === "running") {
+                    const btnPause = document.createElement("button");
+                    btnPause.classList.add("btn", "btn-sm", "btn-outline");
+                    btnPause.textContent = "Pause";
+                    btnPause.onclick = () => pauseRun(task.run_id);
+                    actions.appendChild(btnPause);
+                } else if (task.status === "paused") {
+                    const btnResume = document.createElement("button");
+                    btnResume.classList.add("btn", "btn-sm");
+                    btnResume.textContent = "Resume";
+                    btnResume.onclick = () => resumeRun(
+                        task.run_id,
+                        task.image_filename,
+                        task.local_evidence_mode,
+                        task.evidential_state_mode,
+                        task.hierarchical_reasoning_mode,
+                        task.external_tools_mode,
+                        task.audit_mode,
+                        task.supervisor_policy,
+                        task.supervisor_random_seed
+                    );
+                    actions.appendChild(btnResume);
+                }
+
+                item.appendChild(actions);
+                container.appendChild(item);
+            });
+
+            // Trigger main image list refresh occasionally to sync historical trials
+            // but throttled to avoid layout flicker
+            if (!this._last_refresh || Date.now() - this._last_refresh > 5000) {
+                this._last_refresh = Date.now();
+                fetchImages();
+            }
+        }
+
+        function updateHourlyChart(buckets) {
+            const container = document.getElementById("hourly-chart-container");
+            if (!container) return;
+            container.innerHTML = "";
+
+            if (!buckets || buckets.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.9rem; width: 100%; padding: 2rem 0;">No activity recorded</div>`;
+                return;
+            }
+
+            const maxCount = Math.max(...buckets.map(b => b.count), 1);
+            const totalCount = buckets.reduce((sum, b) => sum + b.count, 0);
+            document.getElementById("chart-total-count").textContent = `${totalCount} run${totalCount !== 1 ? 's' : ''} completed`;
+
+            buckets.forEach(b => {
+                const wrapper = document.createElement("div");
+                wrapper.classList.add("chart-bar-wrapper");
+                wrapper.style.height = "100%";
+
+                const tooltip = document.createElement("div");
+                tooltip.classList.add("chart-tooltip");
+                tooltip.innerHTML = `<strong>${b.count} runs</strong><br><span style="color: var(--text-muted);">${b.label} - ${String((parseInt(b.label) + 1) % 24).padStart(2, '0')}:00</span>`;
+                wrapper.appendChild(tooltip);
+
+                const bar = document.createElement("div");
+                bar.classList.add("chart-bar");
+                bar.style.height = "0%";
+                wrapper.appendChild(bar);
+
+                const label = document.createElement("div");
+                label.classList.add("chart-label");
+                const hour = parseInt(b.label);
+                if (hour % 3 === 0) {
+                    label.textContent = b.label;
+                } else {
+                    label.textContent = "·";
+                }
+                wrapper.appendChild(label);
+
+                container.appendChild(wrapper);
+
+                setTimeout(() => {
+                    const pct = (b.count / maxCount) * 100;
+                    bar.style.height = b.count > 0 ? `${Math.max(4, pct)}%` : "0%";
+                }, 50);
+            });
+        }
+
+        // --- LLM Response Latency line chart ---
+        // One point per hour (on-the-hour bucket), averaged across all LLM
+        // requests in that hour. X axis spans backend startup -> now. Hours
+        // with no requests render as a gap, not a zero-latency spike.
+        let _latencyBuckets = null;
+        let _latencyResizeTimer = null;
+
+        function renderLlmLatencyChart(buckets) {
+            const container = document.getElementById("llm-latency-chart-container");
+            if (!container) return;
+            _latencyBuckets = buckets;
+            container.innerHTML = "";
+
+            if (!buckets || buckets.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 2rem 0;">No latency data yet</div>`;
+                return;
+            }
+
+            const points = buckets.map(b => ({
+                label: b.label,
+                avg: b.avg_sec || 0,
+                count: b.count || 0,
+                errors: b.errors || 0
+            }));
+
+            const totalReq = points.reduce((s, p) => s + p.count, 0);
+            if (totalReq === 0) {
+                document.getElementById("latency-chart-summary").textContent = "0 reqs so far";
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 2rem 0;">No LLM requests recorded yet</div>`;
+                return;
+            }
+
+            const dataPoints = points.filter(p => p.count > 0);
+            const maxAvg = Math.max(...dataPoints.map(p => p.avg), 1);
+            const lastAvg = dataPoints[dataPoints.length - 1].avg;
+            document.getElementById("latency-chart-summary").textContent =
+                `now ~${lastAvg.toFixed(1)}s · ${totalReq} reqs · peak ${maxAvg.toFixed(1)}s`;
+
+            const W = Math.max(container.clientWidth || 600, 320);
+            const H = 180;
+            const padL = 34, padR = 12, padT = 14, padB = 26;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+            const n = points.length;
+
+            const xAt = i => padL + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+            const yAt = v => padT + plotH - (v / maxAvg) * plotH;
+
+            // Y gridlines + tick labels
+            let grid = "";
+            const ticks = 3;
+            for (let t = 0; t <= ticks; t++) {
+                const val = (maxAvg / ticks) * t;
+                const y = yAt(val);
+                grid += `<line class="grid-line" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"/>`;
+                grid += `<text x="${padL - 5}" y="${y + 3}" text-anchor="end">${val.toFixed(1)}s</text>`;
+            }
+
+            // X labels (hour markers, thinned to ~12 visible)
+            let xlabels = "";
+            const step = Math.max(1, Math.ceil(n / 12));
+            points.forEach((p, i) => {
+                if (i % step === 0 || i === n - 1) {
+                    const hour = p.label.slice(-5); // "HH:00"
+                    xlabels += `<text x="${xAt(i)}" y="${H - 8}" text-anchor="middle">${hour}</text>`;
+                }
+            });
+
+            // Line segments — break at zero-count hours so empty hours show a gap
+            let segs = [];
+            let cur = [];
+            points.forEach((p, i) => {
+                if (p.count > 0) {
+                    cur.push(`${xAt(i).toFixed(1)},${yAt(p.avg).toFixed(1)}`);
+                } else if (cur.length) {
+                    segs.push(cur);
+                    cur = [];
+                }
+            });
+            if (cur.length) segs.push(cur);
+            const lines = segs.map(seg => `<polyline points="${seg.join(' ')}"/>`).join("");
+
+            // Points (hoverable)
+            let pts = "";
+            points.forEach((p, i) => {
+                if (p.count > 0) {
+                    pts += `<circle class="latency-pt" cx="${xAt(i).toFixed(1)}" cy="${yAt(p.avg).toFixed(1)}" r="3.5"
+                        data-label="${p.label}" data-avg="${p.avg}" data-count="${p.count}" data-errors="${p.errors}"/>`;
+                }
+            });
+
+            container.innerHTML = `
+                <svg class="latency-chart" width="${W}" height="${H}">
+                    <defs>
+                        <linearGradient id="latencyGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#818cf8"/>
+                            <stop offset="100%" stop-color="#c084fc"/>
+                        </linearGradient>
+                    </defs>
+                    ${grid}
+                    ${xlabels}
+                    ${lines}
+                    ${pts}
+                </svg>`;
+
+            // Hover tooltip (single overlay, repositioned per point)
+            const tip = document.createElement("div");
+            tip.className = "latency-tooltip";
+            container.appendChild(tip);
+            container.querySelectorAll(".latency-pt").forEach(c => {
+                const show = () => {
+                    const cx = parseFloat(c.getAttribute("cx"));
+                    const cy = parseFloat(c.getAttribute("cy"));
+                    const errs = c.getAttribute("data-errors");
+                    tip.innerHTML = `<strong>${c.getAttribute("data-label")}</strong><br>
+                        avg <strong>${parseFloat(c.getAttribute("data-avg")).toFixed(2)}s</strong> · ${c.getAttribute("data-count")} reqs<br>
+                        <span style="color: var(--danger);">${errs} error${errs === "1" ? "" : "s"}</span>`;
+                    tip.style.opacity = "1";
+                    // Measure after it's in the layout, then flip inside the panel
+                    const tw = tip.offsetWidth;
+                    const th = tip.offsetHeight;
+                    let left = cx + 8;
+                    if (left + tw > W - 4) left = cx - tw - 8;
+                    if (left < 4) left = 4;
+                    let top = cy - th - 8;
+                    if (top < 4) top = cy + 8;
+                    tip.style.left = `${left}px`;
+                    tip.style.top = `${top}px`;
+                    tip.style.transform = "translateY(0)";
+                };
+                const hide = () => {
+                    tip.style.opacity = "0";
+                    tip.style.transform = "translateY(4px)";
+                };
+                c.addEventListener("mouseenter", show);
+                c.addEventListener("mouseleave", hide);
+            });
+        }
+
+        async function fetchLlmLatency() {
+            try {
+                const res = await fetch("/api/llm_latency");
+                const data = await res.json();
+                renderLlmLatencyChart(data);
+            } catch (e) {
+                console.error("Failed to fetch LLM latency", e);
+            }
+        }
+
+        window.addEventListener("resize", () => {
+            if (_latencyBuckets == null) return;
+            clearTimeout(_latencyResizeTimer);
+            _latencyResizeTimer = setTimeout(() => renderLlmLatencyChart(_latencyBuckets), 200);
+        });
+
+        async function fetchHourlyRuns() {
+            try {
+                const res = await fetch("/api/hourly_runs");
+                const data = await res.json();
+                updateHourlyChart(data);
+            } catch (e) {
+                console.error("Failed to fetch hourly runs", e);
+            }
+        }
+
+        function scheduleHourlyUpdate() {
+            const now = new Date();
+            const msToNextHour = (60 - now.getMinutes()) * 60 * 1000 - now.getSeconds() * 1000 - now.getMilliseconds();
+            setTimeout(() => {
+                fetchHourlyRuns();
+                setInterval(fetchHourlyRuns, 3600000);
+            }, msToNextHour);
+        }
+
+        // Initial setup
+        fetchImages();
+        fetchPromptLogging();
+        initWebSocket();
+        fetchHourlyRuns();
+        fetchLlmLatency();
+        scheduleHourlyUpdate();
+    </script>
+</body>
+</html>

@@ -21,7 +21,7 @@ We further release **GeoVerdict-Bench**, a leakage-controlled benchmark of 400 l
 The reference environment uses Python 3.11.7 on Windows with PyTorch 2.5.1 and torchvision 0.20.1 built for CUDA 12.1. Use PowerShell. If you already have the repository, open its root directory and skip the first two commands.
 
 ```powershell
-git clone https://github.com/Interopia-lab/GeoVerdict.git
+git clone https://github.com/Interop-Lab/GeoVerdict.git
 cd GeoVerdict
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1

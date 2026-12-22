@@ -18,37 +18,45 @@ We further release **GeoVerdict-Bench**, a leakage-controlled benchmark of 400 l
 
 ### 1. Install the dependencies
 
-The reference environment uses Python 3.11.7 on Windows with PyTorch 2.5.1 and torchvision 0.20.1 built for CUDA 12.1. Use PowerShell. If you already have the repository, open its root directory and skip the first two commands.
+Use Python 3.11.7. Run these commands from the repository root for CUDA 12.1.
 
-```powershell
-git clone https://github.com/Interop-Lab/GeoVerdict.git
-cd GeoVerdict
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+```bash
 python -m pip install torch==2.5.1+cu121 torchvision==0.20.1+cu121 --index-url https://download.pytorch.org/whl/cu121
 python -m pip install -r requirements.txt
 ```
 
-The [dependency list](requirements.txt) pins CUDA builds. If you use a different PyTorch build, adjust both pins before installing. Some vision tools download model weights on first use.
+### 2. Download the models
 
-### 2. Configure the API
+- **YOLO** — Save [yolo26n-seg.pt](https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n-seg.pt) in [`models/`](models/), or set `YOLO_MODEL_PATH` to an existing checkpoint.
+- **CLIP ViT-L/14** — GeoCLIP downloads [openai/clip-vit-large-patch14](https://huggingface.co/openai/clip-vit-large-patch14) on first use. To cache it in `models/` ahead of time, run the following from the repository root.
 
-Set your API credentials and model in `.env`.
+```bash
+export HF_HUB_CACHE="$PWD/models"
+hf download openai/clip-vit-large-patch14 --include "*.json" "merges.txt" "model.safetensors"
+```
+
+Use the same shell for inference, or repeat the `export` command in each new shell.
+
+### 3. Configure the API
+
+Create `.env` in the repository root using the settings in [`.env.example`](.env.example). Replace the two placeholders with your provider’s endpoint and API key.
 
 ```dotenv
 OPENAI_BASE_URL=<your-provider-base-url>
 OPENAI_API_KEY=<your-api-key>
 OPENAI_MODEL_NAME=qwen3.6-35b-a3b
-AMAP_API_KEY=
+
+TORCH_HOME=./models
+YOLO_MODEL_PATH=./models/yolo26n-seg.pt
 ```
 
-### 3. Geolocate an image
+### 4. Geolocate an image
 
-```powershell
-python main.py .\photo.jpg --output demo.json
+```bash
+python main.py ./example/01.png --output demo.json
 ```
 
-Replace `.\photo.jpg` with your image path. The prediction is saved to `demo.json`.
+This command runs the [sample image](example/01.png) and saves the prediction to `demo.json`. To test your own photo, replace `./example/01.png` with its path.
 
 ## Benchmarks
 
@@ -59,7 +67,7 @@ Replace `.\photo.jpg` with your image path. The prediction is saved to `demo.jso
 
 The repository distributes manifests and scripts. Images are retrieved from third-party sources. Install the extra dependency for each dataset you want to prepare.
 
-```powershell
+```bash
 # GeoVerdict-Bench
 python -m pip install hyperlpr3
 python benchmark/GeoVerdict-Bench/download_and_blur.py
